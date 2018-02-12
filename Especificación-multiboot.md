@@ -48,3 +48,37 @@ Hay tres aspectos principales de una interfaz de carga de un cargador de imágen
 2. El estado de la maquina cuando un cargador da paso al SO 
 3. El formato de la información que el bootloader pasa al SO
 
+### Formato de la imagen del SO
+
+Una imagen del SO puede ser un archivo ejecutable de 32-bit en el formato estandar de un SO en particular, excepto que puede estar vinculado en una dirección de carga no predeterminada evitando cargarse en la parte más alta de la región I/O u otras areas reservadas, además no debe usar bibliotecas compartidas y otras características similares.
+
+La imagen del sistema debe contener una cabecera adicional llamada cabecera multiboot, además de las cabeceras usadas por la imagen del sistema. La cabecera multiboot debe estar contenida en los primeros 8192 bytes de la imagen del sistema, debe tener alineamiento DWORD (32-bit). En general, debería estar lo mas cercana al principio posible, puede incluirse en el principio del segmento de texto después de la cabecera real ejecutable.
+
+#### Diseño de la cabecera Multiboot
+
+| Desplazamiento | Tipo | Campo | Observaciones |
+|------  | ---- |----------- | -----|
+| 0 | u32 | magic | requerido |
+| 4 | u32 | flags| requerido |
+| 8 | u32 | checksum | requerido|
+| 12 | u32 | header_addr | si flags[16]está activo|
+| 16 | u32 | load_addr | si flags[16]está activo|
+| 20 | u32 | load_end_addr | si flags[16]está activo|
+| 24 | u32 | bss_end_addr | si flags[16]está activo|
+| 28 | u32 | entry_addr | si flags[16]está activo|
+| 32 | u32 | mode_type | si flags[2]está activo|
+| 36 | u32 | width | si flags[2]está activo|
+| 40 | u32 | height | si flags[2]está activo|
+| 44 | u32 | depth | si flags[2]está activo|
+
+los campos 'magic','flags', 'checksum', están definidos en la seccion "campos  de la cabecera mágica" , los campos ‘header_addr’, ‘load_addr’, ‘load_end_addr’, ‘bss_end_addr’ y ‘entry_addr’ en la sección campos de Dirección de la cabecera y ‘mode_type’, ‘width’, ‘height’ y ‘depth’ en campos gráficos de la cabecera.
+
+#### Campos mágicos de la cabecera
+**'magic'**  es el número que identoifica la cabecera, 0x1BADB002.
+
+**'flags'** este campo identifica que caracteristicas necesita del bootloader.
+
+      _Bits 0-15_ Indica requerimientos, si el cargador no puede entender o cumplir los requerimientos debe ser indicado. Debe notificarlos al usuario y generar un error de carga de la imagen del SO.
+      _Bits 16-31_ Indica características opcionales. si algunos campos de estos bits de este rango estan activos pero el bootloader no los entiende, pueden ser ignorados y continuar con la ejecución.
+    
+
